@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<link rel="manifest" href="manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة ذاكرة الحروف العربية المطورة للأطفال</title>
+    <style>
+        /* --- التصميم العام (CSS) --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1f1c2c, #928dab);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            color: white;
+            overflow: hidden;
+        }
+
+        /* الشاشات والقوائم المتراكبة */
+        .screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(20, 18, 30, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            transition: 0.3s;
+        }
+
+        .hidden { display: none !important; }
+
+        /* 1. تخصيص شاشة البداية الرئيسية */
+        #start-screen {
+            background-image: url('background.png');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #74ccf4;
+            position: relative;
+        }
+
+        .main-menu-overlay {
+            position: absolute;
+            bottom: 6%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 24%;
+            height: 38%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* شاشة الإعدادات المخصصة */
+        #settings-screen {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+        }
+
+        .settings-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-align: center;
+            border: 3px solid #fff;
+            min-width: 320px;
+        }
+
+        .sound-toggle-btn {
+            font-size: 5rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin: 25px 0;
+            outline: none;
+        }
+        .sound-toggle-btn:hover { transform: scale(1.1); }
+
+        /* 2. تخصيص شاشة الفوز */
+        #win-screen {
+            background-image: url('win_bg.png');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #55963e;
+            position: relative;
+        }
+
+        .win-menu-overlay {
+            position: absolute;
+            bottom: 12%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 48%;
+            height: 12%;
+            display: flex;
+            flex-direction: row;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        /* 3. تخصيص شاشة الخسارة بالخلفية الجديدة والأزرار التفاعلية */
+        #lose-screen {
+            background-image: url('lose_bg.png');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #d38e43; /* لون احتياطي مستوحى من رمال الصحراء بالصورة */
+            position: relative;
+        }
+
+        .lose-menu-overlay {
+            position: absolute;
+            bottom: 8%; /* يرتكز بدقة فوق منصة الأزرار الملونة بالصورة السفلية */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 46%; /* يغطي عرض الزرين الأخضر والأزرق معاً */
+            height: 12%;
+            display: flex;
+            flex-direction: row;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        /* أزرار شفافة فوق الصور */
+        .invisible-btn {
+            width: 42%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            outline: none;
+            border-radius: 20px;
+        }
+
+        h2 {
+            text-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #1f1c2c;
+            background: #00ffff;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 255, 255, 0.3);
+            transition: 0.2s;
+            margin: 10px;
+            min-width: 180px;
+        }
+        .btn:hover { transform: scale(1.05); background: #fff; }
+        .btn-secondary { background: #ff007f; color: white; box-shadow: 0 5px 15px rgba(255, 0, 127, 0.3); }
+
+        /* قائمة اختيار المراحل */
+        .levels-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 120px);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .level-card {
+            background: #2a2640;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid #444;
+            font-weight: bold;
+            font-size: 1.2rem;
+            transition: 0.2s;
+        }
+        .level-card:hover { border-color: #00ffff; background: #342f52; }
+        .level-card.locked { opacity: 0.4; cursor: not-allowed; border-color: #333; }
+
+        /* شريط معلومات اللعبة العلوي */
+        .info-bar {
+            display: flex;
+            gap: 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            background: rgba(255,255,255,0.1);
+            padding: 10px 20px;
+            border-radius: 15px;
+            align-items: center;
+        }
+
+        /* شبكة اللعب الديناميكية للأطفال */
+        .game-grid {
+            display: grid;
+            grid-gap: 15px;
+            perspective: 1000px;
+            justify-content: center;
+        }
+
+        /* تصميم البطاقات الكبير (120px) والواضح */
+        .card {
+            width: 120px; 
+            height: 120px; 
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.4s;
+            cursor: pointer;
+        }
+        .card.flipped { transform: rotateY(180deg); }
+        
+        .card.matched { 
+            transform: rotateY(180deg); 
+            pointer-events: none; 
+            opacity: 1; 
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%; height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column; 
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+        
+        .card-back { 
+            background-color: #2c3e50; 
+            color: #ecf0f1; 
+            font-size: 2.5rem; 
+            border: 3px solid #34495e;
+        }
+        
+        .card-front { 
+            background-color: #ffffff; 
+            color: #2c3e50; 
+            transform: rotateY(180deg); 
+            border: 3px solid #00ffff;
+            padding: 5px;
+        }
+
+        .letter-txt {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #2a5298;
+            line-height: 1;
+        }
+
+        .letter-emoji {
+            font-size: 2rem;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- مكتبة المؤثرات والموسيقى الصوتية للعبة -->
+    <audio id="main-menu-music" src="home.wav" loop></audio>
+    <audio id="bg-music" src="bg.wav" loop></audio>
+    <audio id="match-sound" src="match.wav"></audio>
+    <audio id="win-menu-sound" src="win.wav"></audio>
+    <audio id="lose-menu-sound" src="lose.wav"></audio>
+
+    <!-- 1. شاشة البداية الرئيسية -->
+    <div id="start-screen" class="screen">
+        <div class="main-menu-overlay">
+            <button class="invisible-btn" onclick="showLevelsScreen()" title="ابدأ اللعب" style="height: 28%; width: 100%;"></button>
+            <button class="invisible-btn" onclick="showSettingsScreen()" title="الإعدادات" style="height: 28%; width: 100%;"></button>
+            <button class="invisible-btn" onclick="alert('شكراً للعبك معنا يا بطل!')" title="الخروج" style="height: 28%; width: 100%;"></button>
+        </div>
+    </div>
+
+    <!-- شاشة الإعدادات وتصفير المراحل -->
+    <div id="settings-screen" class="screen hidden">
+        <div class="settings-box">
+            <h2>إعدادات اللعبة ⚙️</h2>
+            <p style="font-size: 1.1rem; color: #eee; margin-top:10px;">اضغط على مكبر الصوت لتشغيل أو كتم الصوت:</p>
+            <button id="sound-toggle" class="sound-toggle-btn" onclick="toggleSound()">🔊</button>
+            <br>
+            <button class="btn" style="background:#e74c3c; color:white; box-shadow:0 5px 15px rgba(231,76,60,0.3); font-size:1rem; min-width:140px; margin-bottom:15px;" onclick="resetAllProgress()">إعادة تصفير كل المراحل 🔄</button>
+            <br>
+            <button class="btn btn-secondary" onclick="hideSettingsScreen()">حفظ وعودة ↩️</button>
+        </div>
+    </div>
+
+    <!-- 2. شاشة اختيار المراحل (15 مرحلة) -->
+    <div id="levels-screen" class="screen hidden">
+        <h2>اختر المرحلة للبدء</h2>
+        <div class="levels-grid" id="levels-container"></div>
+        <button class="btn btn-secondary" onclick="backToMain()">رجوع للقائمة</button>
+    </div>
+
+    <!-- 3. شاشة الفوز المحدثة بالأزرار التفاعلية المباشرة -->
+    <div id="win-screen" class="screen hidden">
+        <div class="win-menu-overlay">
+            <button class="invisible-btn" onclick="showLevelsScreen()" title="قائمة المراحل"></button>
+            <button class="invisible-btn" onclick="nextLevel()" title="المرحلة التالية"></button>
+        </div>
+    </div>
+
+    <!-- 4. شاشة الخسارة المحدثة بالخلفية الجديدة والأزرار الشفافة التفاعلية -->
+    <div id="lose-screen" class="screen hidden">
+        <div class="lose-menu-overlay">
+            <!-- الزر الأيمن المكتوب عليه (إعادة المحاولة) باللون الأخضر بالصورة -->
+            <button class="invisible-btn" onclick="restartLevel()" title="إعادة المحاولة"></button>
+            <!-- الزر الأيسر المكتوب عليه (قائمة المراحل) باللون الأزرق بالصورة -->
+            <button class="invisible-btn" onclick="showLevelsScreen()" title="قائمة المراحل"></button>
+        </div>
+    </div>
+
+    <!-- 5. شاشة خيارات التوقف المؤقت -->
+    <div id="pause-screen" class="screen hidden">
+        <h2>خيارات اللعبة</h2>
+        <button class="btn" onclick="resumeGame()">استئناف اللعب ▶️</button>
+        <button class="btn" onclick="restartLevel()">إعادة تشغيل المرحلة 🔄</button>
+        <button class="btn btn-secondary" onclick="showLevelsScreen()">قائمة المراحل</button>
+    </div>
+
+    <!-- واجهة اللعبة الحية -->
+    <div id="game-play-area" class="hidden" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+        <div class="info-bar">
+            <div>المرحلة: <span id="current-level-txt">1</span></div>
+            <div>الوقت المتبقي: <span id="timer">60</span> ثانية</div>
+            <div>المحاولات: <span id="moves">0</span></div>
+            <button style="background:none; border:1px solid white; color:white; border-radius:5px; padding: 5px 12px; cursor:pointer;" onclick="pauseGame()">إيقاف مؤقت</button>
+        </div>
+        
+        <div class="game-grid" id="grid"></div>
+    </div>
+
+    <!-- --- محرك اللعبة الجافا سكريبت (JavaScript) --- -->
+    <script>
+        const arabicLettersData = [
+            { letter: 'أ', emoji: '🍎' }, { letter: 'ب', emoji: '🍌' }, { letter: 'ت', emoji: '🎈' },
+            { letter: 'ث', emoji: '🦊' }, { letter: 'ج', emoji: '🐪' }, { letter: 'ح', emoji: '🐎' },
+            { letter: 'خ', emoji: '🐑' }, { letter: 'د', emoji: '🐓' }, { letter: 'ذ', emoji: '🌽' },
+            { letter: 'ر', emoji: '🍇' }, { letter: 'ز', emoji: '🦒' }, { letter: 'س', emoji: '🐟' },
+            { letter: 'ش', emoji: '☀️' }, { letter: 'ص', emoji: '🚀' }, { letter: 'ض', emoji: '🐸' },
+            { letter: 'ط', emoji: '✈️' }, { letter: 'ظ', emoji: '✉️' }, { letter: 'ع', emoji: '🍇' },
+            { letter: 'غ', emoji: '🌲' }, { letter: 'ف', emoji: '🍓' }, { letter: 'ق', emoji: '🌙' },
+            { letter: 'ك', emoji: '🐕' }, { letter: 'ل', emoji: '🍋' }, { letter: 'م', emoji: '🐒' },
+            { letter: 'ن', emoji: '🐯' }, { letter: 'هـ', emoji: '🐈' }, { letter: 'و', emoji: '🌹' },
+            { letter: 'ي', emoji: '🦋' }
+        ];
+        
+        let currentLevel = 1;
+        let maxUnlockedLevel = 1;
+        const totalLevels = 15;
+        
+        let cardsArray = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let timerInterval;
+        let timeLeft = 60;
+        let isGameRunning = false;
+        let isMuted = false;
+
+        const mainMenuMusic = document.getElementById('main-menu-music');
+        const bgMusic = document.getElementById('bg-music');
+        const matchSound = document.getElementById('match-sound');
+        const winMenuSound = document.getElementById('win-menu-sound');
+        const loseMenuSound = document.getElementById('lose-menu-sound');
+
+        if (localStorage.getItem('savedMaxLevel')) {
+            maxUnlockedLevel = parseInt(localStorage.getItem('savedMaxLevel'));
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            mainMenuMusic.volume = 0.2;
+            if(!isMuted) {
+                mainMenuMusic.play().catch(e => console.log("تحتاج لتفاعل لتشغيل الصوت"));
+            }
+        });
+
+        function showSettingsScreen() {
+            document.getElementById('settings-screen').classList.remove('hidden');
+        }
+        function hideSettingsScreen() {
+            document.getElementById('settings-screen').classList.add('hidden');
+        }
+
+        function toggleSound() {
+            isMuted = !isMuted;
+            mainMenuMusic.muted = isMuted;
+            bgMusic.muted = isMuted;
+            matchSound.muted = isMuted;
+            winMenuSound.muted = isMuted;
+            loseMenuSound.muted = isMuted;
+            
+            const btn = document.getElementById('sound-toggle');
+            if (isMuted) {
+                btn.textContent = "🔇";
+                mainMenuMusic.pause();
+            } else {
+                btn.textContent = "🔊";
+                if(document.getElementById('grid').innerHTML === "" || !isGameRunning) {
+                    mainMenuMusic.play();
+                }
+            }
+        }
+
+        function resetAllProgress() {
+            if(confirm("هل أنت متأكد من تصفير وإعادة قفل كل المراحل من البداية؟")) {
+                localStorage.removeItem('savedMaxLevel');
+                maxUnlockedLevel = 1;
+                generateLevelsMenu();
+                alert("تم التصفير بنجاح!");
+                hideSettingsScreen();
+            }
+        }
+
+        function generateLevelsMenu() {
+            const container = document.getElementById('levels-container');
+            container.innerHTML = '';
+            for (let i = 1; i <= totalLevels; i++) {
+                const card = document.createElement('div');
+                card.classList.add('level-card');
+                if (i > maxUnlockedLevel) {
+                    card.classList.add('locked');
+                    card.innerHTML = `${i} 🔒`;
+                } else {
+                    card.innerHTML = `${i}`;
+                    card.onclick = () => startLevel(i);
+                }
+                container.appendChild(card);
+            }
+        }
+
+        function toggleGameplayArea(show) {
+            const area = document.getElementById('game-play-area');
+            if(show) {
+                area.classList.remove('hidden');
+            } else {
+                area.classList.add('hidden');
+            }
+        }
+
+        function showLevelsScreen() {
+            clearInterval(timerInterval);
+            isGameRunning = false;
+            bgMusic.pause(); 
+            winMenuSound.pause();
+            loseMenuSound.pause();
+            
+            if(!isMuted) mainMenuMusic.play();
+            
+            toggleGameplayArea(false);
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('win-screen').classList.add('hidden');
+            document.getElementById('lose-screen').classList.add('hidden');
+            document.getElementById('pause-screen').classList.add('hidden');
+            document.getElementById('levels-screen').classList.remove('hidden');
+            generateLevelsMenu();
+        }
+
+        function backToMain() {
+            document.getElementById('levels-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+            bgMusic.pause();
+            winMenuSound.pause();
+            loseMenuSound.pause();
+            if(!isMuted) mainMenuMusic.play();
+            toggleGameplayArea(false);
+        }
+
+        function startLevel(levelNum) {
+            currentLevel = levelNum;
+            document.getElementById('levels-screen').classList.add('hidden');
+            document.getElementById('lose-screen').classList.add('hidden');
+            document.getElementById('pause-screen').classList.add('hidden');
+            document.getElementById('win-screen').classList.add('hidden');
+            document.getElementById('current-level-txt').textContent = currentLevel;
+            
+            toggleGameplayArea(true);
+            
+            mainMenuMusic.pause();
+            winMenuSound.pause();
+            loseMenuSound.pause();
+            
+            bgMusic.volume = 0.15; 
+            matchSound.volume = 1.0; 
+            winMenuSound.volume = 0.4;
+            loseMenuSound.volume = 0.4;
+
+            bgMusic.currentTime = 0;
+            if(!isMuted) {
+                bgMusic.play().catch(e => console.log("تحتاج لتفاعل المستخدم"));
+            }
+            
+            let pairsCount = 2 + Math.floor(levelNum / 2); 
+            if (pairsCount > 10) pairsCount = 10; 
+
+            timeLeft = 65 - (levelNum * 2);
+            if (timeLeft < 25) timeLeft = 25;
+            
+            document.getElementById('timer').textContent = timeLeft;
+            moves = 0;
+            document.getElementById('moves').textContent = moves;
+            matchedPairs = 0;
+            flippedCards = [];
+
+            let selectedData = [...arabicLettersData].sort(() => 0.5 - Math.random()).slice(0, pairsCount);
+            cardsArray = [...selectedData, ...selectedData].sort(() => 0.5 - Math.random());
+
+            buildGrid(pairsCount);
+            startTimer();
+            isGameRunning = true;
+        }
+
+        function buildGrid(pairsCount) {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            
+            let columns = pairsCount <= 3 ? 3 : (pairsCount <= 6 ? 4 : 5);
+            grid.style.gridTemplateColumns = `repeat(${columns}, 120px)`;
+
+            cardsArray.forEach((item) => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.letter = item.letter;
+
+                const back = document.createElement('div');
+                back.classList.add('card-back');
+                back.textContent = "❓";
+
+                const front = document.createElement('div'); 
+                front.classList.add('card-front');
+                
+                const letterDiv = document.createElement('div');
+                letterDiv.classList.add('letter-txt');
+                letterDiv.textContent = item.letter;
+
+                const emojiDiv = document.createElement('div');
+                emojiDiv.classList.add('letter-emoji');
+                emojiDiv.textContent = item.emoji;
+
+                front.appendChild(letterDiv); front.appendChild(emojiDiv);
+                card.appendChild(back); card.appendChild(front);
+                card.addEventListener('click', flipCard);
+                grid.appendChild(card);
+            });
+        }
+
+        function flipCard() {
+            if (!isGameRunning || flippedCards.length >= 2 || this.classList.contains('flipped') || this.classList.contains('matched')) return;
+
+            this.classList.add('flipped');
+            flippedCards.push(this);
+
+            if (flippedCards.length === 2) {
+                moves++;
+                document.getElementById('moves').textContent = moves;
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            if (card1.dataset.letter === card2.dataset.letter) {
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                matchedPairs++;
+                flippedCards = [];
+
+                if(!isMuted) {
+                    matchSound.currentTime = 0;
+                    matchSound.play();
+                }
+
+                if (matchedPairs === cardsArray.length / 2) {
+                    clearInterval(timerInterval);
+                    isGameRunning = false;
+                    bgMusic.pause(); 
+                    
+                    if (currentLevel === maxUnlockedLevel && maxUnlockedLevel < totalLevels) {
+                        maxUnlockedLevel++;
+                        localStorage.setItem('savedMaxLevel', maxUnlockedLevel);
+                    }
+                    
+                    setTimeout(() => {
+                        toggleGameplayArea(false);
+                        document.getElementById('win-screen').classList.remove('hidden');
+                        if(!isMuted) {
+                            winMenuSound.currentTime = 0;
+                            winMenuSound.play();
+                        }
+                    }, 600);
+                }
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                }, 800);
+            }
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    isGameRunning = false;
+                    bgMusic.pause();
+                    toggleGameplayArea(false);
+                    document.getElementById('lose-screen').classList.remove('hidden');
+                    if(!isMuted) {
+                        loseMenuSound.currentTime = 0;
+                        loseMenuSound.play();
+                    }
+                }
+            }, 1000);
+        }
+
+        function nextLevel() {
+            if (currentLevel < totalLevels) {
+                startLevel(currentLevel + 1);
+            } else {
+                alert("تهانينا الحارة يا بطل! لقد ختمت جميع مراحل اللعبة بنجاح دائم! 🎉");
+                showLevelsScreen();
+            }
+        }
+
+        function restartLevel() {
+            startLevel(currentLevel);
+        }
+
+        function pauseGame() {
+            if (!isGameRunning) return;
+            clearInterval(timerInterval);
+            isGameRunning = false;
+            bgMusic.pause();
+            document.getElementById('pause-screen').classList.remove('hidden');
+        }
+
+        function resumeGame() {
+            document.getElementById('pause-screen').classList.add('hidden');
+            if(!isMuted) bgMusic.play();
+            startTimer();
+            isGameRunning = true;
+        }
+
+        generateLevelsMenu();
+    </script>
+<!-- كود ربط تطبيق الـ PWA والتأكد من دعم المتصفح له -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                .then((reg) => console.log('تم تسجيل ميزة تشغيل بدون إنترنت بنجاح!', reg))
+                .catch((err) => console.log('فشل تسجيل الميزة:', err));
+            });
+        }
+    </script>
+
+</body>
+</html>
